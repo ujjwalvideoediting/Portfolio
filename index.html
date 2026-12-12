@@ -726,12 +726,10 @@
         }
 
         // -----------------------------------------------------------------
-        // 2. Smooth On-Demand 9:16 Reel Playback & Smart Thumbnails
+        // 2. Smooth On-Demand 9:16 Reel Playback (Manual Thumbnails Only)
         // -----------------------------------------------------------------
-        // Drop thumb1.png (or thumb1.jpg) through thumb6.png (or thumb6.jpg)
-        // in the same folder anytime for instant zero-lag thumbnails.
-        // If a thumbnail file isn't present yet, the video lazily loads only
-        // its metadata preview frame when scrolled into view.
+        // Videos never preload or fetch automatic preview frames while scrolling.
+        // Add your own thumb1.png (or thumb1.jpg) through thumb6.png/jpg anytime.
         const reels = [
           { videoUrl: '1.mp4', thumbPng: 'thumb1.png', thumbJpg: 'thumb1.jpg' },
           { videoUrl: '2.mp4', thumbPng: 'thumb2.png', thumbJpg: 'thumb2.jpg' },
@@ -783,40 +781,20 @@
           });
         }
 
-        // Lazily load lightweight metadata preview frame ONLY when a card has no
-        // custom thumb image AND scrolls near the viewport.
-        function loadFallbackPreview(card) {
-          const index = Number(card.getAttribute('data-reel'));
-          const video = card.querySelector('.reel-video');
-          const config = reels[index];
-          if (!video || !config || video.dataset.srcLoaded === 'true') return;
-
-          video.preload = 'metadata';
-          video.src = config.videoUrl + '#t=0.1';
-          video.dataset.srcLoaded = 'true';
-        }
-
-        const previewObserver =
+        // Auto-pause only when a playing reel scrolls out of view (zero preloading)
+        const playbackObserver =
           'IntersectionObserver' in window
             ? new IntersectionObserver(
                 function (entries) {
                   entries.forEach(function (entry) {
                     const card = entry.target;
                     const video = card.querySelector('.reel-video');
-
-                    // Auto-pause if a playing reel scrolls out of view (saves CPU/GPU)
                     if (!entry.isIntersecting && video && !video.paused) {
                       pauseReel(card);
                     }
-
-                    // Load metadata preview only when visible and no custom thumb exists
-                    if (entry.isIntersecting && card.dataset.needsPreview === 'true') {
-                      loadFallbackPreview(card);
-                      card.dataset.needsPreview = 'false';
-                    }
                   });
                 },
-                { rootMargin: '120px 0px', threshold: 0.1 }
+                { threshold: 0.1 }
               )
             : null;
 
@@ -826,11 +804,11 @@
           const thumb = card.querySelector('.reel-thumb');
           const config = reels[index];
 
-          if (previewObserver) {
-            previewObserver.observe(card);
+          if (playbackObserver) {
+            playbackObserver.observe(card);
           }
 
-          // Smart Thumbnail Fallback: tries thumbN.png -> thumbN.jpg -> lazy video frame
+          // Manual Thumbnail Only: checks thumbN.png -> thumbN.jpg, never touches video
           if (thumb && config) {
             function handleThumbError() {
               if (thumb.dataset.triedJpg !== 'true' && config.thumbJpg) {
@@ -838,23 +816,10 @@
                 thumb.src = config.thumbJpg;
                 return;
               }
-              // No custom thumbnail file exists yet; hide img and lazily show video frame
               thumb.classList.add('hidden');
-              if (previewObserver) {
-                card.dataset.needsPreview = 'true';
-                // Trigger immediately if already in viewport
-                const rect = card.getBoundingClientRect();
-                if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
-                  loadFallbackPreview(card);
-                  card.dataset.needsPreview = 'false';
-                }
-              } else {
-                loadFallbackPreview(card);
-              }
             }
 
             thumb.addEventListener('error', handleThumbError);
-            // Handle case where image failed before script ran
             if (thumb.complete && thumb.naturalWidth === 0) {
               handleThumbError();
             }
@@ -885,7 +850,7 @@
             });
           }
 
-          // Click / Tap to Play or Pause inline
+          // Click / Tap to load and play strictly on demand
           card.addEventListener('click', function () {
             if (!video || !config) return;
 
@@ -893,18 +858,11 @@
               pauseAllReelsExcept(video);
               activeVideo = video;
 
-              // Attach source on first click if not yet loaded
+              // Attach video source strictly on first user click/tap
               if (video.dataset.srcLoaded !== 'true') {
                 video.preload = 'auto';
                 video.src = config.videoUrl;
                 video.dataset.srcLoaded = 'true';
-              } else if (video.dataset.hasPlayed !== 'true') {
-                // Start cleanly from 0:00 if preview frame was seeked to 0.1s
-                try {
-                  video.currentTime = 0;
-                } catch (_) {
-                  // Ignore seek errors before metadata is ready
-                }
               }
 
               if (video.readyState < 3) {
@@ -915,7 +873,6 @@
               if (playPromise && typeof playPromise.then === 'function') {
                 playPromise
                   .then(function () {
-                    video.dataset.hasPlayed = 'true';
                     setCardLoadingState(card, false);
                     setCardPlayingState(card, true);
                   })
@@ -928,7 +885,6 @@
                     }
                   });
               } else {
-                video.dataset.hasPlayed = 'true';
                 setCardPlayingState(card, true);
               }
             } else {
