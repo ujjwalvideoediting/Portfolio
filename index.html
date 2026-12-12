@@ -35,6 +35,38 @@
       },
     };
   </script>
+
+  <!-- Performance, GPU Compositing & Media Protection -->
+  <style>
+    /* Isolate each reel card so video playback never causes full-page repaints */
+    .reel-frame {
+      contain: layout style paint;
+      transform: translateZ(0);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Block direct right-click, drag-and-drop & mobile long-press save on all media */
+    img,
+    video {
+      pointer-events: none;
+      -webkit-user-drag: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Smooth lightweight spinner for video buffering */
+    @keyframes reel-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .reel-spinner-ring {
+      animation: reel-spin 0.75s linear infinite;
+    }
+  </style>
 </head>
 
 <body class="bg-canvas text-ink font-sans font-light antialiased selection:bg-ink selection:text-canvas overflow-x-hidden">
@@ -45,7 +77,7 @@
   <div
     id="custom-cursor"
     aria-hidden="true"
-    class="pointer-events-none fixed left-[27.5%] top-[24%] z-50 hidden h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-ink/50 transition-[width,height,background-color,border-color] duration-200 ease-out lg:block"
+    class="pointer-events-none fixed left-0 top-0 z-50 hidden h-4 w-4 rounded-full border border-ink/50 opacity-0 will-change-transform transition-[width,height,background-color,border-color,opacity] duration-200 ease-out lg:block"
   ></div>
 
   <!-- ===================================================================== -->
@@ -149,10 +181,12 @@
 
         <!-- Portrait Column (Right of Name on Mobile & Desktop) -->
         <div class="col-span-3 col-start-6 row-start-1 self-center lg:col-span-3 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-center">
-          <div class="group relative aspect-square overflow-hidden rounded-[3px] bg-[#F5F5F5]">
+          <div class="group relative aspect-square select-none overflow-hidden rounded-[3px] bg-[#F5F5F5]">
             <img
               src="profile.png"
               alt="Portrait of Ujjwal"
+              draggable="false"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/800x800/222222/FFFFFF?text=Ujjwal';"
               class="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
             />
@@ -190,27 +224,46 @@
         <article
           data-reel="0"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+            <!-- Video loads on-demand (preload="none") to keep scrolling buttery smooth -->
             <video
-              src="1.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="1.mp4"
+              class="reel-video h-full w-full object-cover"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <!-- Optional Custom Thumbnail (drop thumb1.png or thumb1.jpg into folder anytime) -->
+            <img
+              src="thumb1.png"
+              alt="Reel 1 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
+            <!-- Play Button -->
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <!-- Lightweight Buffering Spinner -->
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -219,27 +272,42 @@
         <article
           data-reel="1"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
             <video
-              src="2.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover object-top brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="2.mp4"
+              class="reel-video h-full w-full object-cover object-top"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <img
+              src="thumb2.png"
+              alt="Reel 2 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -248,27 +316,42 @@
         <article
           data-reel="2"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
             <video
-              src="3.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="3.mp4"
+              class="reel-video h-full w-full object-cover"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <img
+              src="thumb3.png"
+              alt="Reel 3 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -277,27 +360,42 @@
         <article
           data-reel="3"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
             <video
-              src="4.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="4.mp4"
+              class="reel-video h-full w-full object-cover"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <img
+              src="thumb4.png"
+              alt="Reel 4 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -306,27 +404,42 @@
         <article
           data-reel="4"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
             <video
-              src="5.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="5.mp4"
+              class="reel-video h-full w-full object-cover"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <img
+              src="thumb5.png"
+              alt="Reel 5 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -335,27 +448,42 @@
         <article
           data-reel="5"
           data-cursor="interactive"
-          class="reel-card group w-full cursor-pointer"
+          class="reel-card group w-full cursor-pointer select-none"
         >
-          <div class="relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
+          <div class="reel-frame relative aspect-[9/16] overflow-hidden rounded-[3px] bg-[#161616]">
             <video
-              src="6.mp4#t=0.1"
-              class="reel-video h-full w-full object-cover brightness-95 transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              data-src="6.mp4"
+              class="reel-video h-full w-full object-cover"
               loop
               playsinline
               webkit-playsinline
-              preload="auto"
+              preload="none"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+              disableRemotePlayback
+              draggable="false"
             ></video>
+            <img
+              src="thumb6.png"
+              alt="Reel 6 thumbnail"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
+              class="reel-thumb absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
             <div
               aria-hidden="true"
               class="reel-overlay pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 transition-opacity duration-300"
             ></div>
             <div class="reel-play-btn pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300">
-              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/45 bg-black/25 text-white backdrop-blur-xs transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+              <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg class="ml-0.5 h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.5 3.2L13 8L4.5 12.8V3.2Z" />
                 </svg>
               </span>
+            </div>
+            <div class="reel-spinner pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <span class="reel-spinner-ring h-9 w-9 rounded-full border-2 border-white/30 border-t-white"></span>
             </div>
           </div>
         </article>
@@ -381,12 +509,15 @@
         <!-- Client 01 -->
         <div
           data-cursor="interactive"
-          class="group flex w-[calc(50%-0.75rem)] flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
+          class="group flex w-[calc(50%-0.75rem)] select-none flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
         >
           <div class="h-24 w-24 overflow-hidden rounded-full bg-[#F5F5F5] sm:h-28 sm:w-28 lg:h-32 lg:w-32">
             <img
               src="client1.png"
               alt="Eruptide Media"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/300x300/222222/FFFFFF?text=EM';"
               class="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -402,12 +533,15 @@
         <!-- Client 02 -->
         <div
           data-cursor="interactive"
-          class="group flex w-[calc(50%-0.75rem)] flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
+          class="group flex w-[calc(50%-0.75rem)] select-none flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
         >
           <div class="h-24 w-24 overflow-hidden rounded-full bg-[#F5F5F5] sm:h-28 sm:w-28 lg:h-32 lg:w-32">
             <img
               src="client2.png"
               alt="Abhishek Yadav"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/300x300/222222/FFFFFF?text=AY';"
               class="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -423,12 +557,15 @@
         <!-- Client 03 -->
         <div
           data-cursor="interactive"
-          class="group flex w-[calc(50%-0.75rem)] flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
+          class="group flex w-[calc(50%-0.75rem)] select-none flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
         >
           <div class="h-24 w-24 overflow-hidden rounded-full bg-[#F5F5F5] sm:h-28 sm:w-28 lg:h-32 lg:w-32">
             <img
               src="client3.png"
               alt="Ostrya ai"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/300x300/222222/FFFFFF?text=OI';"
               class="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -444,12 +581,15 @@
         <!-- Client 04 -->
         <div
           data-cursor="interactive"
-          class="group flex w-[calc(50%-0.75rem)] flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
+          class="group flex w-[calc(50%-0.75rem)] select-none flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
         >
           <div class="h-24 w-24 overflow-hidden rounded-full bg-[#F5F5F5] sm:h-28 sm:w-28 lg:h-32 lg:w-32">
             <img
               src="client4.png"
               alt="Pluto Academy"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/300x300/222222/FFFFFF?text=PA';"
               class="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -465,12 +605,15 @@
         <!-- Client 05 -->
         <div
           data-cursor="interactive"
-          class="group flex w-[calc(50%-0.75rem)] flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
+          class="group flex w-[calc(50%-0.75rem)] select-none flex-col items-center text-center sm:w-[calc(33.333%-1.35rem)] lg:w-full"
         >
           <div class="h-24 w-24 overflow-hidden rounded-full bg-[#F5F5F5] sm:h-28 sm:w-28 lg:h-32 lg:w-32">
             <img
               src="client5.png"
               alt="EditzMedia10x"
+              draggable="false"
+              loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='https://placehold.co/300x300/222222/FFFFFF?text=EM';"
               class="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             />
@@ -535,13 +678,34 @@
   ></div>
 
   <!-- ===================================================================== -->
-  <!-- INTERACTIVE SCRIPT (Inline Reels, Custom Cursor)                      -->
+  <!-- INTERACTIVE SCRIPT (Media Protection, Inline Reels, Custom Cursor)    -->
   <!-- ===================================================================== -->
   <script>
     (function () {
       'use strict';
 
       try {
+        // -----------------------------------------------------------------
+        // 0. Media Download Deterrents (Right-Click, Drag & Save Shortcuts)
+        // -----------------------------------------------------------------
+        document.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+        });
+
+        document.addEventListener('dragstart', function (e) {
+          if (e.target && (e.target.tagName === 'IMG' || e.target.tagName === 'VIDEO')) {
+            e.preventDefault();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          const key = (e.key || '').toLowerCase();
+          // Block Ctrl/Cmd + S (Save Page) and Ctrl/Cmd + U (View Source)
+          if ((e.ctrlKey || e.metaKey) && (key === 's' || key === 'u')) {
+            e.preventDefault();
+          }
+        });
+
         // -----------------------------------------------------------------
         // 1. Toast Notification Helper
         // -----------------------------------------------------------------
@@ -562,10 +726,266 @@
         }
 
         // -----------------------------------------------------------------
-        // 2. Inline 9:16 Reel Playback (Tap/Click to Play or Pause in Place)
+        // 2. Smooth On-Demand 9:16 Reel Playback & Smart Thumbnails
         // -----------------------------------------------------------------
-        // Add optional custom thumbnail images in `poster` (e.g., 'thumb1.jpg')
-        // or leave blank to automatically display each video's preview frame.
+        // Drop thumb1.png (or thumb1.jpg) through thumb6.png (or thumb6.jpg)
+        // in the same folder anytime for instant zero-lag thumbnails.
+        // If a thumbnail file isn't present yet, the video lazily loads only
+        // its metadata preview frame when scrolled into view.
         const reels = [
-          { videoUrl: '1.mp4', poster: '' },
-// ... existing code ... -->
+          { videoUrl: '1.mp4', thumbPng: 'thumb1.png', thumbJpg: 'thumb1.jpg' },
+          { videoUrl: '2.mp4', thumbPng: 'thumb2.png', thumbJpg: 'thumb2.jpg' },
+          { videoUrl: '3.mp4', thumbPng: 'thumb3.png', thumbJpg: 'thumb3.jpg' },
+          { videoUrl: '4.mp4', thumbPng: 'thumb4.png', thumbJpg: 'thumb4.jpg' },
+          { videoUrl: '5.mp4', thumbPng: 'thumb5.png', thumbJpg: 'thumb5.jpg' },
+          { videoUrl: '6.mp4', thumbPng: 'thumb6.png', thumbJpg: 'thumb6.jpg' },
+        ];
+
+        const reelCards = Array.from(document.querySelectorAll('.reel-card'));
+        let activeVideo = null;
+
+        function setCardPlayingState(card, isPlaying) {
+          const playBtn = card.querySelector('.reel-play-btn');
+          const overlay = card.querySelector('.reel-overlay');
+          const thumb = card.querySelector('.reel-thumb');
+          if (playBtn) playBtn.classList.toggle('opacity-0', isPlaying);
+          if (overlay) overlay.classList.toggle('opacity-0', isPlaying);
+          if (thumb && isPlaying) thumb.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function setCardLoadingState(card, isLoading) {
+          const spinner = card.querySelector('.reel-spinner');
+          const playBtn = card.querySelector('.reel-play-btn');
+          if (spinner) {
+            spinner.classList.toggle('hidden', !isLoading);
+            spinner.classList.toggle('flex', isLoading);
+          }
+          if (playBtn && isLoading) {
+            playBtn.classList.add('opacity-0');
+          }
+        }
+
+        function pauseReel(card) {
+          const vid = card.querySelector('.reel-video');
+          if (!vid) return;
+          if (!vid.paused) vid.pause();
+          setCardLoadingState(card, false);
+          setCardPlayingState(card, false);
+          if (activeVideo === vid) activeVideo = null;
+        }
+
+        function pauseAllReelsExcept(currentVideo) {
+          reelCards.forEach(function (card) {
+            const vid = card.querySelector('.reel-video');
+            if (vid && vid !== currentVideo && !vid.paused) {
+              pauseReel(card);
+            }
+          });
+        }
+
+        // Lazily load lightweight metadata preview frame ONLY when a card has no
+        // custom thumb image AND scrolls near the viewport.
+        function loadFallbackPreview(card) {
+          const index = Number(card.getAttribute('data-reel'));
+          const video = card.querySelector('.reel-video');
+          const config = reels[index];
+          if (!video || !config || video.dataset.srcLoaded === 'true') return;
+
+          video.preload = 'metadata';
+          video.src = config.videoUrl + '#t=0.1';
+          video.dataset.srcLoaded = 'true';
+        }
+
+        const previewObserver =
+          'IntersectionObserver' in window
+            ? new IntersectionObserver(
+                function (entries) {
+                  entries.forEach(function (entry) {
+                    const card = entry.target;
+                    const video = card.querySelector('.reel-video');
+
+                    // Auto-pause if a playing reel scrolls out of view (saves CPU/GPU)
+                    if (!entry.isIntersecting && video && !video.paused) {
+                      pauseReel(card);
+                    }
+
+                    // Load metadata preview only when visible and no custom thumb exists
+                    if (entry.isIntersecting && card.dataset.needsPreview === 'true') {
+                      loadFallbackPreview(card);
+                      card.dataset.needsPreview = 'false';
+                    }
+                  });
+                },
+                { rootMargin: '120px 0px', threshold: 0.1 }
+              )
+            : null;
+
+        reelCards.forEach(function (card) {
+          const index = Number(card.getAttribute('data-reel'));
+          const video = card.querySelector('.reel-video');
+          const thumb = card.querySelector('.reel-thumb');
+          const config = reels[index];
+
+          if (previewObserver) {
+            previewObserver.observe(card);
+          }
+
+          // Smart Thumbnail Fallback: tries thumbN.png -> thumbN.jpg -> lazy video frame
+          if (thumb && config) {
+            function handleThumbError() {
+              if (thumb.dataset.triedJpg !== 'true' && config.thumbJpg) {
+                thumb.dataset.triedJpg = 'true';
+                thumb.src = config.thumbJpg;
+                return;
+              }
+              // No custom thumbnail file exists yet; hide img and lazily show video frame
+              thumb.classList.add('hidden');
+              if (previewObserver) {
+                card.dataset.needsPreview = 'true';
+                // Trigger immediately if already in viewport
+                const rect = card.getBoundingClientRect();
+                if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
+                  loadFallbackPreview(card);
+                  card.dataset.needsPreview = 'false';
+                }
+              } else {
+                loadFallbackPreview(card);
+              }
+            }
+
+            thumb.addEventListener('error', handleThumbError);
+            // Handle case where image failed before script ran
+            if (thumb.complete && thumb.naturalWidth === 0) {
+              handleThumbError();
+            }
+          }
+
+          if (video) {
+            video.addEventListener('waiting', function () {
+              if (!video.paused) setCardLoadingState(card, true);
+            });
+
+            video.addEventListener('playing', function () {
+              setCardLoadingState(card, false);
+              setCardPlayingState(card, true);
+            });
+
+            video.addEventListener('canplay', function () {
+              if (!video.paused) setCardLoadingState(card, false);
+            });
+
+            video.addEventListener('pause', function () {
+              setCardLoadingState(card, false);
+              setCardPlayingState(card, false);
+            });
+
+            video.addEventListener('error', function () {
+              setCardLoadingState(card, false);
+              setCardPlayingState(card, false);
+            });
+          }
+
+          // Click / Tap to Play or Pause inline
+          card.addEventListener('click', function () {
+            if (!video || !config) return;
+
+            if (video.paused) {
+              pauseAllReelsExcept(video);
+              activeVideo = video;
+
+              // Attach source on first click if not yet loaded
+              if (video.dataset.srcLoaded !== 'true') {
+                video.preload = 'auto';
+                video.src = config.videoUrl;
+                video.dataset.srcLoaded = 'true';
+              } else if (video.dataset.hasPlayed !== 'true') {
+                // Start cleanly from 0:00 if preview frame was seeked to 0.1s
+                try {
+                  video.currentTime = 0;
+                } catch (_) {
+                  // Ignore seek errors before metadata is ready
+                }
+              }
+
+              if (video.readyState < 3) {
+                setCardLoadingState(card, true);
+              }
+
+              const playPromise = video.play();
+              if (playPromise && typeof playPromise.then === 'function') {
+                playPromise
+                  .then(function () {
+                    video.dataset.hasPlayed = 'true';
+                    setCardLoadingState(card, false);
+                    setCardPlayingState(card, true);
+                  })
+                  .catch(function (err) {
+                    setCardLoadingState(card, false);
+                    setCardPlayingState(card, false);
+                    // Ignore AbortError caused by rapid tapping
+                    if (err && err.name !== 'AbortError') {
+                      showToast('Unable to play video — check ' + config.videoUrl);
+                    }
+                  });
+              } else {
+                video.dataset.hasPlayed = 'true';
+                setCardPlayingState(card, true);
+              }
+            } else {
+              pauseReel(card);
+            }
+          });
+        });
+
+        // -----------------------------------------------------------------
+        // 3. GPU-Accelerated Desktop Custom Ring Cursor (Zero Layout Thrash)
+        // -----------------------------------------------------------------
+        const cursorEl = document.getElementById('custom-cursor');
+        if (cursorEl && window.matchMedia('(pointer: fine)').matches) {
+          let mouseX = -100;
+          let mouseY = -100;
+          let rafPending = false;
+          let cursorVisible = false;
+
+          function updateCursorPosition() {
+            cursorEl.style.transform =
+              'translate3d(' + mouseX + 'px, ' + mouseY + 'px, 0) translate(-50%, -50%)';
+            rafPending = false;
+          }
+
+          document.addEventListener(
+            'mousemove',
+            function (e) {
+              mouseX = e.clientX;
+              mouseY = e.clientY;
+              if (!cursorVisible) {
+                cursorVisible = true;
+                cursorEl.classList.remove('opacity-0');
+              }
+              if (!rafPending) {
+                rafPending = true;
+                window.requestAnimationFrame(updateCursorPosition);
+              }
+            },
+            { passive: true }
+          );
+
+          const interactiveEls = document.querySelectorAll('[data-cursor="interactive"]');
+          interactiveEls.forEach(function (el) {
+            el.addEventListener('mouseenter', function () {
+              cursorEl.classList.add('h-8', 'w-8', 'border-ink', 'bg-ink/5');
+              cursorEl.classList.remove('h-4', 'w-4', 'border-ink/50');
+            });
+            el.addEventListener('mouseleave', function () {
+              cursorEl.classList.remove('h-8', 'w-8', 'border-ink', 'bg-ink/5');
+              cursorEl.classList.add('h-4', 'w-4', 'border-ink/50');
+            });
+          });
+        }
+      } catch (err) {
+        console.error('Portfolio initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
